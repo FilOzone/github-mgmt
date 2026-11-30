@@ -8,7 +8,6 @@ members:
     - Kubuxu
     - momack2
     - rjan90
-    - rvagg
     - ZenGround0
   member:
     - beck-8
@@ -27,6 +26,7 @@ members:
     - martapiekarska
     - nijoe1
     - OzzyHelper
+    - rvagg
     - SgtPooki
     - silent-cipher
     - snadrus
@@ -478,9 +478,6 @@ repositories:
     advanced_security: false
     allow_update_branch: false
     archived: false
-    collaborators:
-      admin:
-        - rvagg
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -502,7 +499,6 @@ repositories:
       admin:
         - jennijuju
         - rjan90
-        - rvagg
         - ZenGround0
       push:
         - CodeWarriorr
@@ -1285,7 +1281,6 @@ repositories:
     collaborators:
       admin:
         - rjan90
-        - rvagg
       maintain:
         - BravoNatalie
         - hugomrdias
@@ -1387,7 +1382,6 @@ teams:
         - Kubuxu
         - momack2
         - rjan90
-        - rvagg
         - ZenGround0
       member:
         - irenegia
@@ -1402,7 +1396,6 @@ teams:
         - BigLep
         - Kubuxu
         - rjan90
-        - rvagg
         - ZenGround0
       member:
         - beck-8
@@ -1480,7 +1473,6 @@ teams:
         - Kubuxu
         - momack2
         - rjan90
-        - rvagg
       member:
         - SgtPooki
   infra-argocd-admin:
