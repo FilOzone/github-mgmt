@@ -14,7 +14,7 @@ This guide is for FilOz maintainers operating github-mgmt. See the [README](../R
 | State lock object | `org/FilOzone/terraform.tfstate.tflock` |
 | AWS OIDC roles | `filoz-github-mgmt-filozone-ro` and `filoz-github-mgmt-filozone-rw` |
 
-The [organization backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and IAM roles and stores its own state locally. Keep the current bootstrap `terraform.tfstate` in the FilOz team’s 1Password. Before changing the bucket or roles, retrieve it from the team vault or ask a FilOz maintainer with vault access for the current copy. Update the vault copy after each successful bootstrap Apply. [Terraform guidance on sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
+The [organization backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and IAM roles and stores its own state locally. Keep the current bootstrap `terraform.tfstate` in the FilOz team’s 1Password. Before changing the bucket or roles, retrieve it from the team vault or ask a FilOz maintainer with vault access for the current copy. Coordinate with other maintainers so one person at a time uses and updates this local state. Update the vault copy after each successful bootstrap Apply. Keep state files outside Git. [Terraform guidance on sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
 
 ## GitHub Actions environments
 
@@ -26,7 +26,7 @@ The [read-only App](https://github.com/organizations/FilOzone/settings/apps/filo
 | [`write`](https://github.com/FilOzone/github-mgmt/settings/environments/15158017921/edit) | `master` | `RW_GITHUB_APP_*` | Read-write role for Apply, Sync, and Clean | Apply (`apply`), Sync (`sync`), [Clean](../.github/workflows/clean.yml), [Labels](../.github/workflows/labels.yml) |
 | [`push`](https://github.com/FilOzone/github-mgmt/settings/environments/15157620722/edit) | `master` | `RW_GITHUB_APP_*` and `RO_GITHUB_APP_*` for Clean Up | None | Sync (`push`), Fix (`push`), [Update](../.github/workflows/update.yml), [Clean Up](../.github/workflows/cleanup.yml) |
 
-The `read` jobs use the base branch workflow and read proposed YAML from the PR. The `write` environment is where jobs can assume the AWS state writer role. In `push`, trusted workflows use the same read-write App to publish generated changes without AWS state access. Fix can use that App on a PR event to push formatted YAML back to the PR branch.
+On PR events, Plan and Fix run the base branch workflow and use the PR's `github/` directory as input. The `write` environment is where jobs can assume the AWS state writer role. In `push`, trusted workflows use the same read-write App to publish generated changes without AWS state access. Fix can use that App on a PR event to push formatted YAML back to the PR branch.
 
 ## Apply access changes
 
@@ -42,9 +42,13 @@ Sync is scheduled for Sundays at 00:00 UTC. For a manual run, open [Sync in Acti
 
 Wait for existing state writes to finish and hold merges while Sync runs. Its Push job favors the sync branch when resolving merge conflicts and uses `git push --force` when publishing the result. Verify **Sync (FilOzone)** and **Push** succeeded and review what reached `master`. The [`.sync` file](../.sync) records the run ID.
 
+## Recover organization state
+
+Hold unrelated merges and disable Apply. Coordinate with maintainers to pause routine Sync and Clean runs, then let active state writers finish. If the S3 state object was lost or corrupted, use the exact bucket and state key listed above. Copy the last known-good version to the same key as a new current version. Compare the recovered state with the actual GitHub settings before resuming writes. If GitHub changed after the snapshot, use the drift recovery steps below and enable Apply before merging any recovery PR. Resume normal workflows and merges after verification. [S3 version recovery](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
+
 ### Rebuild an empty backend
 
-Pause merges and disable Apply before merging the backend change. Let active state writers finish. Run Sync from `master` against the new backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the new backend with a small PR and its resulting Apply. The initial FilOzone import through Push took about 20 minutes. [Initial Sync run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)
+Use a full Sync when initializing a new backend or when no usable state version remains. Keep Apply disabled. If switching backends, merge the backend change first. Run Sync from `master` against the intended backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the backend with a small PR and its resulting Apply. The initial FilOzone import through Push took about 20 minutes. [Initial Sync run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)
 
 A first plan after a rebuild can show default merge and sign-off values on archived repositories. Check that the repositories remain archived and that the plan contains the expected fields. The currently pinned GitHub provider skips updates to repositories that stay archived. Review any other changes before merging. [Provider update logic](https://github.com/integrations/terraform-provider-github/blob/v6.6.0/github/resource_github_repository.go#L740-L746)
 
@@ -53,7 +57,7 @@ A first plan after a rebuild can show default merge and sign-off values on archi
 Pause other merges and inspect the failed run for the merge commit.
 
 - **Credential failure.** Check the AWS role ARN, OIDC trust, and job environment. For a GitHub sign-in failure, check the App ID, installation ID, and PEM secret in the job's environment.
-- **Reviewed plan missing.** Check **Find sha for plan** and **Download reviewed terraform plan**. Retry after fixing the cause and confirming the reviewed plan is still current.
+- **Reviewed plan missing.** Check **Find sha for plan** and **Download reviewed terraform plan**. Retry the failed run after fixing the cause and confirming the reviewed plan is still current. A fresh manual dispatch looks for a Plan artifact for the selected commit.
 - **Plan mismatch, partial Apply, or drift.** Plan and Apply generate plans with `-refresh=false`, so they compare the YAML with saved state. Check affected settings in GitHub as well. If GitHub has the intended settings, run Sync and review the result. If the intended settings are in YAML, save that version first. Run Sync to reconcile state and YAML with GitHub, then restore the intended settings through a follow-up PR with a fresh plan.
 - Resume merges after Apply succeeds, the result is verified in GitHub, and Update finishes.
 
@@ -74,7 +78,7 @@ Verify the workspace and match the lock path from the error to the S3 lock objec
 ## Rotate GitHub App credentials
 
 1. An App manager opens the App's settings and generates a new private key. Update `RO_GITHUB_APP_PEM_FILE` in both `read` and `push`, or `RW_GITHUB_APP_PEM_FILE` in both `write` and `push`, depending on the App being rotated.
-2. Verify the new credentials on the affected workflows. Check Plan and Fix for `read`, an Apply or Sync for `write`, and a token-generating job for `push`. Validate Clean Up in `push` when replacing its read-only App key.
+2. Verify the new credentials on the affected workflows. Check Plan and Fix for `read`, an Apply or Sync for `write`, and a token-generating job for `push`. Verify the read-only key in `push` on an approved Clean Up run. That workflow can update the cleanup branch.
 3. In the App's **Private keys** settings, match the old entry by fingerprint and delete it after verifying the replacement. Confirm that the old fingerprint is absent. [GitHub App key management](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps#deleting-private-keys)
 
 ## Upgrade from upstream

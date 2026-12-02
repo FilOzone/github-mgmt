@@ -63,7 +63,7 @@ FilOzone uses a versioned S3 bucket for Terraform state and [S3 lock files](http
 
 *NOTE*: Advanced users might want to modify the resource types and their arguments/attributes managed by GitHub Management at this stage.
 
-*NOTE*: You can manage more than one organization from a single GitHub Management repository. To do so create more YAMLs under `github` directory. Remember to set up secrets for all your organizations.
+This deployment manages the `FilOzone` Terraform workspace. The bootstrap IAM policies scope state access to that workspace and the backend's default key.
 
 - [ ] [Clone the repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
 - [ ] Replace placeholder strings in the clone - *the repository needs to be customised for the specific organization it is supposed to manage*
@@ -74,7 +74,7 @@ FilOzone uses a versioned S3 bucket for Terraform state and [S3 lock files](http
 
 ## GitHub Management Sync Flow
 
-- [ ] Follow [How to synchronize GitHub Management with GitHub?](HOWTOS.md#synchronize-github-management-with-github) to commit the terraform lock and initialize terraform state
+- [ ] Follow [How to synchronize GitHub Management with GitHub?](HOWTOS.md#synchronize-github-management-with-github) to initialize the FilOzone workspace state
 
 ## GitHub Management Repository Protections
 
