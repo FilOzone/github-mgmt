@@ -14,7 +14,7 @@ This guide is for FilOz maintainers operating github-mgmt. See the [README](../R
 | State lock object | `org/FilOzone/terraform.tfstate.tflock` |
 | AWS OIDC roles | `filoz-github-mgmt-filozone-ro` and `filoz-github-mgmt-filozone-rw` |
 
-The [organization backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and IAM roles and stores its own state locally. Keep the bootstrap state in access-controlled, backed-up storage. Before changing the bucket or roles, obtain the current bootstrap state from the maintainer and use it for the change. Store state files outside this repository. [Terraform guidance on sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
+The [organization backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and IAM roles and stores its own state locally. Keep the current bootstrap `terraform.tfstate` in the FilOz team’s 1Password. Before changing the bucket or roles, retrieve it from the team vault or ask a FilOz maintainer with vault access for the current copy. Update the vault copy after each successful bootstrap Apply. [Terraform guidance on sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
 
 ## GitHub Actions environments
 
