@@ -50,7 +50,7 @@ For a failed run that left a lock, see [Recover from a stuck state lock](#recove
 
 ### Rebuild an empty backend
 
-Use a full Sync when initializing a new backend or when no usable state version remains. Pause merges, disable Apply, and let active state writers finish. If switching backends, merge the backend change first. Run Sync from `master` against the intended backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the backend with a small PR and its resulting Apply. The initial FilOzone import through Push took about 20 minutes. [Initial Sync run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)
+Use a full Sync when initializing a new backend or when no usable state version remains. Pause merges, disable Apply, and let active state writers finish. If switching backends, merge the backend change first. Run Sync from `master` against the intended backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the backend with a small PR and its resulting Apply.
 
 A first plan after a rebuild can show default merge and sign-off values on archived repositories. Check that the repositories remain archived and that the plan contains the expected fields. The currently pinned GitHub provider skips updates to repositories that stay archived. Review any other changes before merging. [Provider update logic](https://github.com/integrations/terraform-provider-github/blob/v6.6.0/github/resource_github_repository.go#L740-L746)
 
