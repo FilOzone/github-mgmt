@@ -457,6 +457,7 @@ repositories:
       maintain:
         - juliangruber
       push:
+        - BravoNatalie
         - hugomrdias
         - lordshashank
         - silent-cipher
