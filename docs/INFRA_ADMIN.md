@@ -44,11 +44,13 @@ Wait for existing state writes to finish and hold merges while Sync runs. Its Pu
 
 ## Recover organization state
 
-Hold unrelated merges and disable Apply. Coordinate with maintainers to pause routine Sync and Clean runs, then let active state writers finish. If the S3 state object was lost or corrupted, use the exact bucket and state key listed above. Copy the last known-good version to the same key as a new current version. Compare the recovered state with the actual GitHub settings before resuming writes. If GitHub changed after the snapshot, use the drift recovery steps below and enable Apply before merging any recovery PR. Resume normal workflows and merges after verification. [S3 version recovery](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
+If the S3 state is missing or corrupt, pause merges and new state writes, and let active writers finish. Copy the last known-good version of `terraform.tfstate` to the same S3 key to make it current. Check the restored state against GitHub and [reconcile any differences](#recover-from-a-failed-apply) before resuming normal writes. [S3 version recovery](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
+
+For a failed run that left a lock, see [Recover from a stuck state lock](#recover-from-a-stuck-state-lock).
 
 ### Rebuild an empty backend
 
-Use a full Sync when initializing a new backend or when no usable state version remains. Keep Apply disabled. If switching backends, merge the backend change first. Run Sync from `master` against the intended backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the backend with a small PR and its resulting Apply. The initial FilOzone import through Push took about 20 minutes. [Initial Sync run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)
+Use a full Sync when initializing a new backend or when no usable state version remains. Pause merges, disable Apply, and let active state writers finish. If switching backends, merge the backend change first. Run Sync from `master` against the intended backend and wait for both Sync and Push to succeed. Re-enable Apply and validate the backend with a small PR and its resulting Apply. The initial FilOzone import through Push took about 20 minutes. [Initial Sync run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)
 
 A first plan after a rebuild can show default merge and sign-off values on archived repositories. Check that the repositories remain archived and that the plan contains the expected fields. The currently pinned GitHub provider skips updates to repositories that stay archived. Review any other changes before merging. [Provider update logic](https://github.com/integrations/terraform-provider-github/blob/v6.6.0/github/resource_github_repository.go#L740-L746)
 
