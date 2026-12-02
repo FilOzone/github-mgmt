@@ -32,9 +32,16 @@ On PR events, Plan and Fix run the base branch workflow and use the PR's `github
 
 - Review the full Plan before merging. For a long plan, open **Plan → Comment → Show terraform plans**. After merge, check that **Terraform Apply** ran successfully and verify the result in GitHub.
 - Wait for Apply and Update before merging the next PR. Update attempts to refresh eligible PR branches. Refresh any skipped or conflicting branch and review its new plan. Apply stops if the merged commit's plan differs from the reviewed plan.
-- `prevent_destroy` guards organization memberships and repositories managed by Terraform. Coordinate organization-member removal or repository deletion with the org owners, then run Sync to record the approved change. Normal PRs can remove team memberships and direct collaborator grants. [Terraform resources](../terraform/resources.tf)
+- `prevent_destroy` guards organization memberships and repositories managed by Terraform. Use the [member removal procedure](#remove-a-member-from-filozone) for organization members. Coordinate repository deletion with an org owner and run Sync after the approved deletion. Normal PRs can remove team memberships and direct collaborator grants. [Terraform resources](../terraform/resources.tf)
 - GitHub prevents changes to collaborators and teams on archived repositories. The YAML for an archived repository is reduced to `archived: true`, and Terraform uses existing state for its grants. To change a grant, unarchive first and verify Apply and the grants restored in YAML, then change the grant in a separate PR. Re-archive after the access change has applied if the repository should stay archived. [GitHub archive behavior](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories) · [Terraform locals](../terraform/locals.tf) · [Fix logic](../scripts/src/actions/shared/toggle-archived-repos.ts)
 - The Terraform override ignores changes to existing teams' description, parent, and privacy. Update those settings in GitHub. [Terraform overrides](../terraform/resources_override.tf)
+
+### Remove a member from FilOzone
+
+1. Open a PR to remove the person's team memberships and direct grants on repositories. Keep their entry in the `members` section and add a comment explaining that an org owner will remove them in GitHub.
+2. After the PR merges, verify that Apply succeeded and that GitHub shows the team memberships and direct grants were removed.
+3. A FilOzone org owner selects the member on the [People](https://github.com/orgs/FilOzone/people) page, chooses **Remove from organization**, and confirms the removal. [GitHub member removal](https://docs.github.com/en/organizations/managing-membership-in-your-organization/removing-a-member-from-your-organization)
+4. A maintainer runs [Sync](#sync-from-github) from `master`. Check that Sync and Push succeed and that the member no longer appears in `github/FilOzone.yml`.
 
 ## Sync from GitHub
 
