@@ -883,6 +883,7 @@ repositories:
         - hugomrdias
         - lukasz-wal
         - silent-cipher
+        - strahe
       triage:
         - FilOzzy
     has_discussions: false
