@@ -1,24 +1,19 @@
-<div align="center">
+# FilOzone GitHub Management
 
-![Management Banner](https://github.com/pl-strflt/github-mgmt-template/assets/6688074/15b2101a-149a-4556-a1b5-497b50d77813)
+This repository manages FilOzone's GitHub organization settings through pull requests. The FilOz team maintains it from the [ipdxco/github-as-code template](https://github.com/ipdxco/github-as-code), using a similar setup in [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt).
 
-# GitHub Management as Code
+## Request an access change
 
-A robust template for managing GitHub configurations as code via Pull Requests. Designed with the effective administration of multiple medium to large-sized GitHub organizations in mind.
+1. Edit the relevant membership, team, or repository collaborator in [`github/FilOzone.yml`](github/FilOzone.yml).
+2. Open a PR to `master` and explain what access is needed and why. The [github-mgmt stewards](https://github.com/orgs/FilOzone/teams/github-mgmt-stewards) are requested to review it. Check any formatting commits and review the Terraform plan on the PR.
+3. After approval and merge, [Apply](.github/workflows/apply.yml) applies the reviewed plan. Verify the result in GitHub after the Apply run succeeds.
 
-</div>
+See [HOWTOS](docs/HOWTOS.md) for configuration examples and the [infrastructure admin guide](docs/INFRA_ADMIN.md) for operating the workflows and Terraform backend.
 
-## Importance of Access Control
+## Importance of access control
 
-**NOTE**: Possessing write access to the GitHub Management repository can equate to having administrative privileges over the organizations managed by that repository. Please exercise caution and ensure proper access control measures.
+Write access to this repository can affect administrative settings across the organization. Grant it with the same care as other organization administration access.
 
-## Dive Deeper
+## Why is it called github-mgmt?
 
-- Learn more about [what GitHub Management is and how it works](docs/ABOUT.md).
-- Get started with [setting up GitHub Management](docs/SETUP.md).
-- Uncover [how to effectively utilize GitHub Management](docs/HOWTOS.md).
-- Read the [FilOzone runbook](docs/RUNBOOK.md).
-
-## Active Users
-
-A broad range of diverse organizations are already leveraging our GitHub Management solution via Pull Request Workflow. You can find a comprehensive list of these organizations on our [GitHub Management Router repository](https://github.com/pl-strflt/github-mgmt-router). This list showcases the versatility and effectiveness of our GitHub Management system. Our solution can be tailored to meet your unique requirements, driving efficiency and streamlined GitHub organization management.
+`github-mgmt` is the name used for these repositories in the Filecoin community. The upstream template is now called `github-as-code`.
