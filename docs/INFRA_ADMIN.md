@@ -85,6 +85,6 @@ Verify the workspace and match the lock path from the error to the S3 lock objec
 
 ## Upgrade from upstream
 
-Bring upstream changes in through a normal PR. Record the chosen [ipdxco/github-as-code](https://github.com/ipdxco/github-as-code) commit and take selected changes while preserving FilOzone's workflow, OIDC and backend configuration, bootstrap, and docs.
-
-The existing dispatchable [Upgrade workflow](../.github/workflows/upgrade.yml) calls the upstream reusable workflow at a moving `@master` ref. Its copy step can overwrite the AWS OIDC workflow changes with versions that expect static AWS secrets. The current reusable job also expects `GITHUB_APP_*` in its token step, while FilOzone stores `RW_GITHUB_APP_*` in `push`. Use the reviewed PR path for upgrades. Review workflow and Terraform code in the PR diff, since Plan only takes `github/` from the PR branch. [Upstream copy logic](https://github.com/ipdxco/github-as-code/blob/eaa899daff9336aba205ab0c4652418d0bca3ec5/.github/workflows/upgrade_reusable.yml#L27-L52) · [Plan workflow](../.github/workflows/plan.yml)
+1. Select a commit of [ipdxco/github-as-code](https://github.com/ipdxco/github-as-code) and record its SHA in the PR description.
+2. Apply selected upstream changes. Preserve FilOzone's OIDC workflows, Terraform backend and bootstrap, and local documentation. Keep upgrades on the manual PR path.
+3. Open a PR and review the workflow and Terraform diffs directly. [Plan](../.github/workflows/plan.yml) only takes the PR's `github/` directory as input. Review the Plan and verify Apply after merge.
