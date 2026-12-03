@@ -17,7 +17,7 @@ In this guide, "GitHub settings" means FilOzone's GitHub organization configurat
 | Bootstrap state object | `bootstrap/terraform.tfstate` |
 | AWS OIDC roles | `filoz-github-mgmt-filozone-ro` and `filoz-github-mgmt-filozone-rw` |
 
-The [Terraform state backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and the IAM roles. It keeps its own state in the same bucket under `bootstrap/terraform.tfstate`, with S3 lock files. The workflow roles can only access the `org/FilOzone/` state keys, so they can't read or change the bootstrap state. To change the bucket or roles, run `terraform -chdir=terraform/bootstrap init` and `plan` with your own MFA-backed AWS session; the state contains no secrets.
+The [Terraform state backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and the IAM roles. It keeps its own state in the same bucket under `bootstrap/terraform.tfstate`, with S3 lock files. The workflow roles' policies only cover the FilOzone and default-workspace state objects and their lock files, not `bootstrap/terraform.tfstate`, so the workflows can't read or change the bootstrap state. To change the bucket or roles, run `terraform -chdir=terraform/bootstrap init` and `plan` with your own MFA-backed AWS session; the state contains no secrets.
 
 ## GitHub Actions environments
 
@@ -25,14 +25,14 @@ The [read-only App](https://github.com/organizations/FilOzone/settings/apps/filo
 
 | Environment | Allowed branches | GitHub App secrets | AWS access | Jobs |
 | --- | --- | --- | --- | --- |
-| [`read`][read] | Any | `RO_GITHUB_APP_*` | Read-only role | [Plan] (`plan`, `comment`), [Fix] (`fix`), [Apply] (`prepare`) |
-| [`write`][write] | `master` | `RW_GITHUB_APP_*` | Read-write role | [Apply] (`apply`), [Sync] (`sync`), [Clean], [Labels] |
+| [`read`][read] | Any | `RO_GITHUB_APP_*` | Read-only role for Plan, Comment, and Fix | [Plan] (`plan`, `comment`), [Fix] (`fix`), [Apply] (`prepare`) |
+| [`write`][write] | `master` | `RW_GITHUB_APP_*` | Read-write role for Apply, Sync, and Clean | [Apply] (`apply`), [Sync] (`sync`), [Clean], [Labels] |
 | [`push`][push] | `master` | `RW_GITHUB_APP_*`, and `RO_GITHUB_APP_*` for [Clean Up] | None | [Sync] (`push`), [Fix] (`push`), [Update], [Clean Up] |
 
 Why three environments:
 
 - `read` runs on PRs, before the change is reviewed, so it allows any branch and gets only the read-only App and the read-only state role. An unmerged PR can't change FilOzone's GitHub settings or the Terraform state. On PR events, [Plan] and [Fix] run the base branch workflow and use the PR's `github/` directory as input.
-- `write` changes FilOzone's GitHub settings and the Terraform state. Only `master` can use it, so only reviewed and merged code gets the read-write App and the state writer role. The read-write AWS role trusts only this environment.
+- `write` changes FilOzone's GitHub settings and the Terraform state. Only workflows running from `master` can use it, and the normal reviewed-PR flow controls what reaches `master`, so in practice only reviewed and merged code gets the read-write App and the state writer role. The read-write AWS role trusts only this environment.
 - `push` commits generated changes back to this repository (formatted YAML, Sync results, updated PR branches). It needs the read-write App to push, but not the Terraform state, so it has no AWS role. [Fix]'s `push` job runs on PR events and pushes formatted YAML to the PR branch, which is another reason to keep state access out of `push`.
 
 The App secrets exist only in these environments, so a job without `environment:` gets no App credentials.
@@ -43,7 +43,7 @@ The App secrets exist only in these environments, so a job without `environment:
 - Wait for [Apply] and [Update] to finish before merging the next PR. [Update] attempts to refresh eligible PR branches. Refresh any skipped or conflicting branch and review its new plan. [Apply] stops if the merged commit's plan differs from the reviewed plan.
 - github-mgmt can't remove organization members or delete repositories: `prevent_destroy` blocks both ([Terraform resources](../terraform/resources.tf)). Removing a member or deleting a repository can't be cleanly undone, so a deleted YAML line or a typo must not be able to do it. An org owner does it in GitHub instead; see [Remove a member from FilOzone](#remove-a-member-from-filozone). For a repository, prefer archiving; if it must be deleted, an org owner deletes it in GitHub and a maintainer runs [Sync]. Normal PRs can remove team memberships and direct collaborator grants.
 - GitHub prevents changes to collaborators and teams on archived repositories. The YAML for an archived repository is reduced to `archived: true`, and Terraform uses the existing state for its grants. To change a grant, unarchive the repository in one PR and check that [Apply] succeeded and the grants are back in the YAML, then change the grant in a separate PR. Re-archive after the access change has applied if the repository should stay archived. [GitHub archive behavior](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories) · [Terraform locals](../terraform/locals.tf) · [Fix logic](../scripts/src/actions/shared/toggle-archived-repos.ts)
-- Some settings can't be changed through github-mgmt. [Terraform overrides](../terraform/resources_override.tf) tell Terraform to ignore changes to them on existing teams and repositories, so editing them in the YAML has no effect. Change them in GitHub instead, and the next [Sync] records them. They include a team's description, parent team and privacy, and a repository's description, topics, homepage, default branch, merge options, and issues, projects, wiki and Pages settings.
+- Some settings can't be changed through github-mgmt. [Terraform overrides](../terraform/resources_override.tf) tell Terraform to ignore changes to them on existing teams, repositories and branch protections, so editing them in the YAML has no effect, and [Sync] leaves them out of the YAML. Change them in GitHub instead. Examples: a team's description, parent team and privacy; a repository's description, topics, homepage, default branch, the four allow-merge toggles, and issues, projects, wiki and Pages settings. The override file is the full list.
 
 ### Remove a member from FilOzone
 
@@ -62,10 +62,10 @@ Wait for running [Apply], [Sync] and [Clean] runs to finish, and don't merge PRs
 
 ## Rebuild the Terraform state
 
-If the Terraform state is missing or corrupt, or when switching to a new backend, rebuild it from FilOzone's GitHub settings with a full [Sync]:
+If the Terraform state is missing or corrupt, or when switching to a new backend, rebuild it from FilOzone's GitHub settings with a full [Sync]. [Sync] reads the current state before importing, so it can start from a missing state but not from a corrupt one:
 
 1. Don't merge any PRs until the rebuild is done. Disable [Apply in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/apply.yml) (**⋯ → Disable workflow**) and let running [Apply], [Sync] and [Clean] runs finish.
-2. If switching backends, merge the backend change first.
+2. If the state object is corrupt, make the last good version current or delete the object so [Sync] starts empty. The bucket is versioned, so earlier versions stay available ([restoring S3 object versions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)). If switching backends, merge the backend change first.
 3. Run [Sync](#sync-from-github) from `master` and wait for the **Sync (FilOzone)** and **Push** jobs to succeed. The initial FilOzone import took about 20 minutes ([run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)).
 4. Re-enable [Apply], then check the new state with a small PR and its [Apply] run.
 
@@ -100,7 +100,7 @@ Verify the workspace and match the lock path from the error to the state lock ob
 
 1. An App manager opens the App's settings and generates a new private key. Update `RO_GITHUB_APP_PEM_FILE` in both [`read`][read] and [`push`][push], or `RW_GITHUB_APP_PEM_FILE` in both [`write`][write] and [`push`][push], depending on the App being rotated.
 2. Verify the new credentials on the affected workflows: [Plan] and [Fix] for `read`, an [Apply] or [Sync] for `write`, and a token-generating job for `push`. Verify the read-only key in `push` on an approved [Clean Up] run; that workflow can update the cleanup branch.
-3. In the App's **Private keys** settings, match the old entry by fingerprint and delete it after verifying the replacement. Confirm that the old fingerprint is absent. [GitHub App key management](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps#deleting-private-keys)
+3. In the App's **Credentials → Key pairs** settings, match the old entry by fingerprint and delete it after verifying the replacement. Confirm that the old fingerprint is absent. [GitHub App key management](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps#deleting-private-keys)
 
 ## Upgrade from upstream
 
