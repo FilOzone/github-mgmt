@@ -14,7 +14,7 @@
 FilOzone uses a versioned S3 bucket for Terraform state and [S3 lock files](https://developer.hashicorp.com/terraform/language/backend/s3#enabling-s3-state-locking). GitHub Actions uses [OIDC](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) to assume one of two IAM roles.
 
 - [ ] Use the [bootstrap Terraform configuration](../terraform/bootstrap/aws.tf) to manage the bucket and roles in the FilOz AWS account. The account already has the GitHub Actions OIDC provider.
-- [ ] Store the bootstrap Terraform state in the FilOz team’s 1Password and use that state for subsequent changes to the bucket and roles. See [Terraform state in the admin guide](INFRA_ADMIN.md#terraform-state).
+- [ ] The bootstrap keeps its Terraform state in the same bucket under `bootstrap/terraform.tfstate`. For a brand-new bucket, apply the bootstrap once with local state, then run `terraform -chdir=terraform/bootstrap init -migrate-state` to move the state into S3. See [Terraform state in the admin guide](INFRA_ADMIN.md#terraform-state).
 - [ ] If you change the backend, keep [terraform/terraform_override.tf](../terraform/terraform_override.tf), the IAM policies, and the workflow role ARNs in sync.
 - [ ] Restrict the GitHub Actions `write` environment to `master`. The read-only role trusts the `read` environment, and the read-write role trusts the `write` environment.
 
