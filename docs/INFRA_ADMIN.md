@@ -1,8 +1,6 @@
 # FilOzone github-mgmt infrastructure admin guide
 
-This guide is for FilOz maintainers operating github-mgmt. See the [README](../README.md) to request access, [ABOUT](ABOUT.md) for the resource model, and [SETUP](SETUP.md) for installation details. [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt) is operated the same way; see its [admin guide](https://github.com/filecoin-project/github-mgmt/blob/master/docs/INFRA_ADMIN.md).
-
-In this guide, "GitHub settings" means FilOzone's GitHub organization configuration (members, teams, repositories and their access), and "Terraform state" means Terraform's record of those settings, stored in S3.
+This guide is for FilOz maintainers operating github-mgmt. See the [README](../README.md) to request access, [ABOUT](ABOUT.md) for the resource model, and [SETUP](SETUP.md) for installation details.
 
 ## Terraform state
 
@@ -12,12 +10,14 @@ In this guide, "GitHub settings" means FilOzone's GitHub organization configurat
 | --- | --- |
 | FilOz AWS account and region | `941641221830`, `us-east-1` |
 | Versioned bucket and Terraform workspace | `filoz-github-mgmt-filozone`, `FilOzone` |
-| State object | `org/FilOzone/terraform.tfstate` |
-| State lock object | `org/FilOzone/terraform.tfstate.tflock` |
+| Organization state object | `org/FilOzone/terraform.tfstate` |
+| Organization state lock object | `org/FilOzone/terraform.tfstate.tflock` |
 | Bootstrap state object | `bootstrap/terraform.tfstate` |
 | AWS OIDC roles | `filoz-github-mgmt-filozone-ro` and `filoz-github-mgmt-filozone-rw` |
 
-The [Terraform state backend](../terraform/terraform_override.tf) stores the state used by the workflows. A separate [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and the IAM roles. It keeps its own state in the same bucket under `bootstrap/terraform.tfstate`, with S3 lock files. The workflow roles' policies only cover the FilOzone and default-workspace state objects and their lock files, not `bootstrap/terraform.tfstate`, so the workflows can't read or change the bootstrap state. To change the bucket or roles, run `terraform -chdir=terraform/bootstrap init` and `plan` with your own MFA-backed AWS session; the state contains no secrets.
+The [Terraform state backend](../terraform/terraform_override.tf) stores the state used by the workflows. The [Terraform bootstrap](../terraform/bootstrap/aws.tf) manages the bucket and IAM roles using its own state and lock in the same bucket. The workflow roles' policies only cover the FilOzone and default-workspace state objects and their lock files, not `bootstrap/terraform.tfstate`, so the workflows can't read or change the bootstrap state.
+
+To change the bucket or roles, use your MFA-backed AWS session to run `terraform -chdir=terraform/bootstrap init` and `terraform -chdir=terraform/bootstrap plan`. If the plan proposes creating the existing bucket or IAM roles, check the bootstrap backend and state before applying. Keep both state files private. [Terraform state security](https://developer.hashicorp.com/terraform/language/manage-sensitive-data#state-security-best-practices)
 
 ## GitHub Actions environments
 
@@ -60,12 +60,12 @@ An org owner could simply remove the person in GitHub and run [Sync]. We use a P
 
 Wait for running [Apply], [Sync] and [Clean] runs to finish, and don't merge PRs while [Sync] runs. Its **Push** job favors the sync branch when resolving merge conflicts and uses `git push --force` when publishing the result. Verify that the **Sync (FilOzone)** and **Push** jobs succeeded and review what reached `master`. The [`.sync` file](../.sync) records the run ID.
 
-## Rebuild the Terraform state
+## Recover or rebuild the organization state
 
-If the Terraform state is missing or corrupt, or when switching to a new backend, rebuild it from FilOzone's GitHub settings with a full [Sync]. [Sync] reads the current state before importing, so it can start from a missing state but not from a corrupt one:
+Use these steps for `org/FilOzone/terraform.tfstate`. To recover `bootstrap/terraform.tfstate`, restore a known-good version of that object and verify it with a bootstrap plan.
 
-1. Don't merge any PRs until the rebuild is done. Disable [Apply in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/apply.yml) (**⋯ → Disable workflow**) and let running [Apply], [Sync] and [Clean] runs finish.
-2. If the state object is corrupt, make the last good version current or delete the object so [Sync] starts empty. The bucket is versioned, so earlier versions stay available ([restoring S3 object versions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)). If switching backends, merge the backend change first.
+1. Pause unrelated merges. Disable [Apply in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/apply.yml) (**⋯ → Disable workflow**) and let running [Apply], [Sync] and [Clean] runs finish.
+2. If a known-good version is available, copy it to the same key as the new current version. If the state is unreadable and no usable version remains, confirm versioning is enabled and delete the key without a version ID to add a delete marker. This preserves earlier versions and lets [Sync] start empty. If switching backends, merge the backend PR before running [Sync]. [Restore an S3 object version](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html) · [S3 delete markers](https://docs.aws.amazon.com/AmazonS3/latest/userguide/DeleteMarker.html)
 3. Run [Sync](#sync-from-github) from `master` and wait for the **Sync (FilOzone)** and **Push** jobs to succeed. The initial FilOzone import took about 20 minutes ([run](https://github.com/FilOzone/github-mgmt/actions/runs/45818396464)).
 4. Re-enable [Apply], then check the new state with a small PR and its [Apply] run.
 
