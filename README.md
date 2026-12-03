@@ -1,23 +1,21 @@
-<div align="center">
+# FilOzone GitHub Management
 
-![Management Banner](https://github.com/pl-strflt/github-mgmt-template/assets/6688074/15b2101a-149a-4556-a1b5-497b50d77813)
+This repository manages FilOzone's GitHub organization settings through pull requests. The FilOz team maintains it from the [ipdxco/github-as-code template](https://github.com/ipdxco/github-as-code), using a similar setup in [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt).
 
-# GitHub Management as Code
+## Request an access change
 
-A robust template for managing GitHub configurations as code via Pull Requests. Designed with the effective administration of multiple medium to large-sized GitHub organizations in mind.
+1. Edit the relevant membership, team, or repository collaborator in [`github/FilOzone.yml`](github/FilOzone.yml).
+2. Open a PR to `master` and explain what access is needed and why. The [github-mgmt stewards](https://github.com/orgs/FilOzone/teams/github-mgmt-stewards) are requested to review it. Check any formatting commits and review the Terraform plan on the PR.
+3. After approval and merge, [Apply](.github/workflows/apply.yml) applies the reviewed plan. Verify the result in GitHub after the Apply run succeeds.
 
-</div>
+To request that someone be removed from FilOzone, open a PR to revoke their team memberships and direct repository access. Keep their entry in `members` and add a comment explaining that an organization owner will remove them in GitHub. See the [member removal procedure](docs/INFRA_ADMIN.md#remove-a-member-from-filozone) for the steps after merge.
 
-## Importance of Access Control
+See [HOWTOS](docs/HOWTOS.md) for configuration examples and the [infrastructure admin guide](docs/INFRA_ADMIN.md) for operating the workflows and Terraform backend.
 
-**NOTE**: Possessing write access to the GitHub Management repository can equate to having administrative privileges over the organizations managed by that repository. Please exercise caution and ensure proper access control measures.
+## Importance of access control
 
-## Dive Deeper
+Write access to this repository can affect administrative settings across the organization. Grant it with the same care as other organization administration access.
 
-- Learn more about [what GitHub Management is and how it works](docs/ABOUT.md).
-- Get started with [setting up GitHub Management](docs/SETUP.md).
-- Uncover [how to effectively utilize GitHub Management](docs/HOWTOS.md).
+## Why is it called github-mgmt?
 
-## Active Users
-
-A broad range of diverse organizations are already leveraging our GitHub Management solution via Pull Request Workflow. You can find a comprehensive list of these organizations on our [GitHub Management Router repository](https://github.com/pl-strflt/github-mgmt-router). This list showcases the versatility and effectiveness of our GitHub Management system. Our solution can be tailored to meet your unique requirements, driving efficiency and streamlined GitHub organization management.
+[ipdxco/github-as-code](https://github.com/ipdxco/github-as-code) grew out of [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt). github-mgmt was the original name, and it's the one that has stuck in the Filecoin community.
