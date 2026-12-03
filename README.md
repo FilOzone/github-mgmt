@@ -18,4 +18,4 @@ Write access to this repository can affect administrative settings across the or
 
 ## Why is it called github-mgmt?
 
-`github-mgmt` is the name used for these repositories in the Filecoin community. The upstream template is now called `github-as-code`.
+[ipdxco/github-as-code](https://github.com/ipdxco/github-as-code) grew out of [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt). github-mgmt was the original name, and it's the one that has stuck in the Filecoin community.

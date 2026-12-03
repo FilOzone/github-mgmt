@@ -26,7 +26,13 @@ The [read-only App](https://github.com/organizations/FilOzone/settings/apps/filo
 | [`write`](https://github.com/FilOzone/github-mgmt/settings/environments/15158017921/edit) | `master` | `RW_GITHUB_APP_*` | Read-write role for Apply, Sync, and Clean | Apply (`apply`), Sync (`sync`), [Clean](../.github/workflows/clean.yml), [Labels](../.github/workflows/labels.yml) |
 | [`push`](https://github.com/FilOzone/github-mgmt/settings/environments/15157620722/edit) | `master` | `RW_GITHUB_APP_*` and `RO_GITHUB_APP_*` for Clean Up | None | Sync (`push`), Fix (`push`), [Update](../.github/workflows/update.yml), [Clean Up](../.github/workflows/cleanup.yml) |
 
-On PR events, Plan and Fix run the base branch workflow and use the PR's `github/` directory as input. The `write` environment is where jobs can assume the AWS state writer role. In `push`, trusted workflows use the same read-write App to publish generated changes without AWS state access. Fix can use that App on a PR event to push formatted YAML back to the PR branch.
+Why three environments:
+
+- `read` runs on PRs, before the change is reviewed, so it allows any branch and gets only the read-only App and the read-only state role. An unmerged PR can't change the organization or the state. On PR events, Plan and Fix run the base branch workflow and use the PR's `github/` directory as input.
+- `write` changes the organization and the Terraform state. Only `master` can use it, so only reviewed and merged code gets the read-write App and the state writer role. The read-write AWS role trusts only this environment.
+- `push` commits generated changes back to this repository (formatted YAML, Sync results, updated PR branches). It needs the read-write App to push, but not the state, so it has no AWS role. Fix's `push` job runs on PR events and pushes formatted YAML to the PR branch, which is another reason to keep state access out of `push`.
+
+The App secrets exist only in these environments, so a job without `environment:` gets no App credentials.
 
 ## Apply access changes
 
