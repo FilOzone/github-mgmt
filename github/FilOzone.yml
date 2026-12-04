@@ -1536,6 +1536,7 @@ teams:
       maintainer:
         - Kubuxu
       member:
+        - beck-8
         - SgtPooki
   ozzyhelper:
     create_default_maintainer: false
