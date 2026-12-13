@@ -31,6 +31,7 @@ members:
     - silent-cipher
     - snadrus
     - snissn
+    - strahe
     - TippyFlitsUK
     - wjmelements
 repositories:
@@ -1442,6 +1443,7 @@ teams:
         - SgtPooki
         - silent-cipher
         - snadrus
+        - strahe
         - TippyFlitsUK
         - wjmelements
   fs-pm:
