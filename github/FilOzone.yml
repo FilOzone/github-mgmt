@@ -1591,13 +1591,14 @@ teams:
     # 2. The role lets members access every repository security advisory (including private vulnerability reports) in the org, and gives read access to all repos:
     #    - https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/permission-levels-for-repository-security-advisories
     #    - https://docs.github.com/en/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization
-    # 3. Members are the CODEOWNERS of the repos in scope for https://github.com/FilOzone/security-triage, so they can open reports on their repos without being added to each advisory.
+    # 3. Members include the CODEOWNERS of the repos in scope for https://github.com/FilOzone/security-triage, so they can open reports on their repos without being added to each advisory.
     create_default_maintainer: false
     members:
       member:
         - beck-8
         - hugomrdias
         - Kubuxu
+        - martapiekarska
         - silent-cipher
         - wjmelements
   StorSwift:
