@@ -30,7 +30,6 @@ members:
     - SgtPooki
     - silent-cipher
     - snadrus
-    - snissn
     - strahe
     - TippyFlitsUK
     - wjmelements
@@ -79,7 +78,6 @@ repositories:
         - ZenGround0
       push:
         - aashidham
-        - snissn
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -153,9 +151,9 @@ repositories:
     archived: false
     collaborators:
       admin:
+        - beck-8
         - SgtPooki
       maintain:
-        - beck-8
         - silent-cipher
       pull:
         - Chaitu-Tatipamula
@@ -212,7 +210,6 @@ repositories:
     collaborators:
       admin:
         - jennijuju
-        - snissn
       maintain:
         - elizabeth-griffiths
       push:
@@ -315,9 +312,6 @@ repositories:
     advanced_security: false
     allow_update_branch: false
     archived: false
-    collaborators:
-      admin:
-        - snissn
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -426,7 +420,6 @@ repositories:
         - silent-cipher
       push:
         - nijoe1
-        - snissn
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -647,9 +640,9 @@ repositories:
     archived: false
     collaborators:
       admin:
+        - beck-8
         - Kubuxu
       maintain:
-        - beck-8
         - JAG-UK
       triage:
         - FilOzzy
@@ -907,19 +900,21 @@ repositories:
     archived: false
     collaborators:
       admin:
+        - beck-8
         - BigLep
         - Kubuxu
         - rjan90
-      maintain:
-        - martapiekarska
       push:
-        - beck-8
         - hugomrdias
-        - lukasz-wal
+        - OzzyHelper
+        - SgtPooki
         - silent-cipher
-        - strahe
+        - TippyFlitsUK
       triage:
         - FilOzzy
+        - lukasz-wal
+        - martapiekarska
+        - strahe
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -931,9 +926,9 @@ repositories:
       pull:
         - foc-wg-eng
       push:
-        - filoz-fs
         - ozzyhelper
       triage:
+        - filoz-fs
         - ProbeLab
         - StorSwift
     visibility: private
@@ -1041,9 +1036,6 @@ repositories:
     advanced_security: false
     allow_update_branch: false
     archived: false
-    collaborators:
-      push:
-        - snissn
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -1203,6 +1195,9 @@ repositories:
     advanced_security: false
     allow_update_branch: false
     archived: false
+    collaborators:
+      maintain:
+        - martapiekarska
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -1286,7 +1281,6 @@ repositories:
         - SgtPooki
       push:
         - FilOzzy
-        - snissn
     has_discussions: false
     merge_commit_message: PR_TITLE
     merge_commit_title: MERGE_MESSAGE
@@ -1407,7 +1401,6 @@ teams:
         - BigLep
       member:
         - nijoe1
-        - snissn
   filoz-fs:
     create_default_maintainer: false
     members:
@@ -1428,12 +1421,12 @@ teams:
     create_default_maintainer: false
     members:
       maintainer:
+        - beck-8
         - BigLep
         - Kubuxu
         - rjan90
         - ZenGround0
       member:
-        - beck-8
         - BravoNatalie
         - FilOzzy
         - hugomrdias
@@ -1568,9 +1561,9 @@ teams:
     create_default_maintainer: false
     members:
       maintainer:
+        - beck-8
         - Kubuxu
       member:
-        - beck-8
         - SgtPooki
   ozzyhelper:
     create_default_maintainer: false
@@ -1594,10 +1587,11 @@ teams:
     # 3. Members include the CODEOWNERS of the repos in scope for https://github.com/FilOzone/security-triage, so they can open reports on their repos without being added to each advisory.
     create_default_maintainer: false
     members:
-      member:
+      maintainer:
         - beck-8
-        - hugomrdias
         - Kubuxu
+      member:
+        - hugomrdias
         - martapiekarska
         - silent-cipher
         - wjmelements
