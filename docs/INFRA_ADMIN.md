@@ -56,7 +56,7 @@ An org owner could simply remove the person in GitHub and run [Sync]. We use a P
 
 ## Sync from GitHub
 
-[Sync] is scheduled for Sundays at 00:00 UTC. For a manual run, open [Sync in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/sync.yml) and select **Run workflow** on `master`. Leave `workspaces` blank or enter `FilOzone`. Keep `lock=true` and `refresh=false`. This setting skips the optional pre-import refresh; [Sync] still refreshes the Terraform state after importing.
+[Sync] is scheduled for Sundays at 00:15 UTC. For a manual run, open [Sync in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/sync.yml) and select **Run workflow** on `master`. Leave `workspaces` blank or enter `FilOzone`. Keep `lock=true` and `refresh=false`. This setting skips the optional pre-import refresh; [Sync] still refreshes the Terraform state after importing.
 
 Wait for running [Apply], [Sync] and [Clean] runs to finish, and don't merge PRs while [Sync] runs. Its **Push** job favors the sync branch when resolving merge conflicts and uses `git push --force` when publishing the result. Verify that the **Sync (FilOzone)** and **Push** jobs succeeded and review what reached `master`. The [`.sync` file](../.sync) records the run ID.
 
