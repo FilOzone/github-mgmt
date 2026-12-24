@@ -1,6 +1,6 @@
 # FilOzone GitHub Management
 
-This repository manages FilOzone's GitHub organization settings through pull requests. The FilOz team maintains it from the [ipdxco/github-as-code template](https://github.com/ipdxco/github-as-code), using a similar setup in [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt).
+This repository manages FilOzone's GitHub organization settings through pull requests. The FilOz team maintains it from [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt), which builds on the [ipdxco/github-as-code template](https://github.com/ipdxco/github-as-code).
 
 ## Request an access change
 
