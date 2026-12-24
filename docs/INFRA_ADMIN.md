@@ -41,7 +41,7 @@ The App secrets exist only in these environments, so a job without `environment:
 
 - Review the full plan from [Plan] before merging. For a long plan, open **Plan → Comment → Show terraform plans**. After merge, check that the **Terraform Apply** step of [Apply] succeeded and verify the result in GitHub.
 - Wait for [Apply] and [Update] to finish before merging the next PR. [Update] attempts to refresh eligible PR branches. Refresh any skipped or conflicting branch and review its new plan. [Apply] stops if the merged commit's plan differs from the reviewed plan.
-- github-mgmt can't remove organization members or delete repositories: `prevent_destroy` blocks both ([Terraform resources](../terraform/resources.tf)). Removing a member or deleting a repository can't be cleanly undone, so a deleted YAML line or a typo must not be able to do it. An org owner does it in GitHub instead; see [Remove a member from FilOzone](#remove-a-member-from-filozone). For a repository, prefer archiving; if it must be deleted, an org owner deletes it in GitHub and a maintainer runs [Sync]. Normal PRs can remove team memberships and direct collaborator grants.
+- By default, `prevent_destroy` blocks organization member and repository deletion ([Terraform resources](../terraform/resources.tf)). Guarded deletion requires separate environment and IAM configuration ([Guarded destruction and member conversion](#guarded-destruction-and-member-conversion)). Removing a member or deleting a repository can't be cleanly undone, so a deleted YAML line or a typo must not be able to do it. An org owner does it in GitHub instead; see [Remove a member from FilOzone](#remove-a-member-from-filozone). For a repository, prefer archiving; if it must be deleted, an org owner deletes it in GitHub and a maintainer runs [Sync]. Normal PRs can remove team memberships and direct collaborator grants.
 - GitHub prevents changes to collaborators and teams on archived repositories. The YAML for an archived repository is reduced to `archived: true`, and Terraform uses the existing state for its grants. To change a grant, unarchive the repository in one PR and check that [Apply] succeeded and the grants are back in the YAML, then change the grant in a separate PR. Re-archive after the access change has applied if the repository should stay archived. [GitHub archive behavior](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories) · [Terraform locals](../terraform/locals.tf) · [Fix logic](../scripts/src/actions/shared/toggle-archived-repos.ts)
 - Some settings can't be changed through github-mgmt. [Terraform overrides](../terraform/resources_override.tf) tell Terraform to ignore changes to them on existing teams, repositories and branch protections, so editing them in the YAML has no effect, and [Sync] leaves them out of the YAML. Change them in GitHub instead. Examples: a team's description, parent team and privacy; a repository's description, topics, homepage, default branch, the four allow-merge toggles, and issues, projects, wiki and Pages settings. The override file is the full list.
 
@@ -53,6 +53,41 @@ An org owner could simply remove the person in GitHub and run [Sync]. We use a P
 2. After the PR merges, verify that [Apply] succeeded and that GitHub shows the team memberships and direct grants were removed.
 3. A FilOzone org owner selects the member on the [People](https://github.com/orgs/FilOzone/people) page, chooses **Remove from organization**, and confirms the removal. [GitHub member removal](https://docs.github.com/en/organizations/managing-membership-in-your-organization/removing-a-member-from-your-organization)
 4. A maintainer runs [Sync](#sync-from-github) from `master`. Check that the **Sync (FilOzone)** and **Push** jobs succeed and that the member no longer appears in `github/FilOzone.yml`.
+
+### Remove access to archived repositories
+
+Archived repositories are reduced to `archived: true` in the config, so their collaborator and team grants are not in YAML and a PR cannot remove them. GitHub allows removing access on an archived repository without unarchiving it; only adding access is refused. [Sweep Archived Repository Access](../.github/workflows/sweep-archived-repository-access.yml) removes every direct collaborator grant and team grant on an organization's archived repositories and reports each one on a tracking issue.
+
+1. Open a tracking issue in this repository. The workflow checks that it is an open, unlocked issue before changing anything.
+2. Run [Sweep Archived Repository Access in Actions](https://github.com/FilOzone/github-mgmt/actions/workflows/sweep-archived-repository-access.yml) with `tracking-issue-number` and `dry-run=true` (the default). `organization` defaults to this repository's owner. The dry run uses the [read] environment and the read-only App, changes nothing, and comments on the tracking issue with every grant it would remove and the alumni candidates. Teams whose access comes from an organization role, such as security managers, hold no repository grant and are skipped.
+3. Review the dry-run comment. Set `repositories` to a few archived repositories to sweep a small batch first.
+4. Run it again from the default branch with `dry-run=false`. It uses the [write-allow-destroy] environment and the read-write App, so a reviewer must approve it; compare the request with the dry-run comment before approving. The run removes each grant, re-reads each repository to confirm, and comments the result for every grant on the tracking issue. That comment is the record for restoring a grant removed by mistake: unarchive the repository and add the grant back. Removing a user also [deletes their fork, unassigns them from issues and unstars the repository](https://docs.github.com/en/rest/collaborators/collaborators#remove-a-repository-collaborator); restoring the grant does not undo that. Failed or unconfirmed removals fail the run and are marked in the comment. Each grant is written to `journal.tsv` and the job log before it is removed and again with its outcome, so a cancelled run still leaves a record; the journal and `grants.tsv` are uploaded as an artifact for 90 days.
+5. Run [Sync]. Terraform carries an archived repository's grants over from state, and [Plan] and [Apply] do not refresh, so removed grants stay in state without effect until Sync drops them.
+6. Once every archived repository has been swept, collect the alumni candidates. They are users who, once the grants are removed, have no organization membership and no direct grant on a non-archived repository. Use the list from a dry run over every archived repository: a removal run only sees grants that are still there, so users removed by an earlier run are not listed again. Record the reviewed list on the tracking issue.
+7. Close the tracking issue once the removals are verified, Sync has run, and the reviewed candidate list is recorded.
+
+Dry runs use [read] and its `RO_GITHUB_APP_*` secrets. Removals use [write-allow-destroy] with `ALLOW_DESTROY=true` and its `RW_GITHUB_APP_*` secrets (ID, installation ID and PEM); the read-write App's Administration and Members write permissions are the ones Apply uses to remove collaborators and team access. Neither uses AWS.
+
+## Guarded destruction and member conversion
+
+[Plan] and [Apply] can run organization member and repository deletions in the guarded `read-allow-destroy` and `write-allow-destroy` environments, and the [Convert Member to Outside Collaborator (temporary)](../.github/workflows/convert-member-to-outside-collaborator.yml) workflow converts members while keeping their repository access. Conversion requires configuring [`write-allow-destroy`](https://github.com/FilOzone/github-mgmt/settings/environments). Guarded Terraform deletion also needs `read-allow-destroy` and the bootstrap trust change below, which must be configured separately, so the existing owner-driven removal procedure remains the default for it. Classification summaries explain why a guarded environment is requested before its approval.
+
+Before using guarded Terraform deletion, organization administrators must approve the policy change and complete the steps below. The conversion workflow needs only `write-allow-destroy` and no AWS change; see [Stage the inactive-member cleanup](#stage-the-inactive-member-cleanup).
+
+1. Configure `read-allow-destroy` and `write-allow-destroy` with required reviewers, no self-review, restricted deployment branches (`master`), and no administrator bypass where available. Set the environment variable `ALLOW_DESTROY=true` only after protections are in place.
+2. Provide `RO_GITHUB_APP_*` in `read-allow-destroy` and `RW_GITHUB_APP_*` in `write-allow-destroy`.
+3. Update and apply the bootstrap trust policy separately using an administrator AWS session: allow the exact subject `repo:FilOzone/github-mgmt:environment:read-allow-destroy` on the existing read-only role, and `repo:FilOzone/github-mgmt:environment:write-allow-destroy` on the existing read-write role. Keep existing subjects and state-object restrictions; do not broaden trust to arbitrary environments. Without this, guarded Terraform jobs cannot assume the roles.
+4. Test with a controlled change before routine use. The normal PR Plan executes base-branch code, so it does not validate the upgraded workflow implementation before merge.
+
+Membership removal retaining team membership or direct private repository access fails both Plan and Apply. Only after resolving those errors does retained public access produce a Plan warning and Apply block, with a copyable username list for the manual conversion workflow. Follow [conversion, Sync, and replanning](HOWTOS.md#convert-a-member-to-an-outside-collaborator-while-retaining-repository-access); Sync can overwrite merged but unapplied desired changes. The conversion workflow does not modify YAML or Terraform state itself.
+
+The manual [Access Report](../.github/workflows/access-report.yml) workflow uses the existing `read` environment and read-only OIDC role. [Update Members](../.github/workflows/update-members.yml) uses `read` for draft runs and `push` for creating draft PRs; neither path needs AWS credentials. Full Fix access reports describe the desired post-apply configuration and are linked from the access-change comment.
+
+### Stage the inactive-member cleanup
+
+After agreeing the cleanup policy and notice period, first remove grants on archived repositories ([Remove access to archived repositories](#remove-access-to-archived-repositories)), then follow the [staged cleanup procedure](HOWTOS.md#stage-an-inactive-member-cleanup). Start with `draft-run=true`, `limit=5`, the agreed cutoff, `organization-membership=keep`, and `public-repo-access=remove`. Review the candidate artifact and verify missing activity before recording approved usernames. Allow the agreed notice period, retain sufficient owners and reviewers, and apply the team and grant changes before converting. Verify live retained access, then convert the approved users and run Sync. Record the reviewed outcome on the tracking issue. Seat verification is a separate review.
+
+For this staged path, only conversion needs `write-allow-destroy`. Configure its protection rules and environment variable `ALLOW_DESTROY=true`, and supply the RW App ID and PEM for an installation with Members write permission. Conversion changes GitHub immediately. **Conversion does not use AWS**, so it needs neither an AWS trust change nor `read-allow-destroy`. The separate IAM change above is only for Terraform plans/applies that destroy memberships or repositories directly.
 
 ## Sync from GitHub
 
@@ -98,13 +133,15 @@ Verify the workspace and match the lock path from the error to the state lock ob
 
 ## Rotate GitHub App credentials
 
+If guarded environments have been configured, rotate their corresponding `RO_GITHUB_APP_*` or `RW_GITHUB_APP_*` secrets too.
+
 1. An App manager opens the App's settings and generates a new private key. Update `RO_GITHUB_APP_PEM_FILE` in both [`read`][read] and [`push`][push], or `RW_GITHUB_APP_PEM_FILE` in both [`write`][write] and [`push`][push], depending on the App being rotated.
 2. Verify the new credentials on the affected workflows: [Plan] and [Fix] for `read`, an [Apply] or [Sync] for `write`, and a token-generating job for `push`. Verify the read-only key in `push` on an approved [Clean Up] run; that workflow can update the cleanup branch.
 3. In the App's **Credentials → Key pairs** settings, match the old entry by fingerprint and delete it after verifying the replacement. Confirm that the old fingerprint is absent. [GitHub App key management](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps#deleting-private-keys)
 
 ## Upgrade from upstream
 
-1. Select a commit of [ipdxco/github-as-code](https://github.com/ipdxco/github-as-code) and record its SHA in the PR description.
+1. Select a commit of [filecoin-project/github-mgmt](https://github.com/filecoin-project/github-mgmt) and record its SHA in the PR description.
 2. Apply selected upstream changes. Preserve FilOzone's OIDC workflows, Terraform backend and bootstrap, and local documentation. Keep upgrades on the manual PR path.
 3. Open a PR and review the workflow and Terraform diffs directly. [Plan] only takes the PR's `github/` directory as input. Review the plan and verify [Apply] after merge.
 
@@ -119,3 +156,4 @@ Verify the workspace and match the lock path from the error to the state lock ob
 [read]: https://github.com/FilOzone/github-mgmt/settings/environments/15158011219/edit
 [write]: https://github.com/FilOzone/github-mgmt/settings/environments/15158017921/edit
 [push]: https://github.com/FilOzone/github-mgmt/settings/environments/15157620722/edit
+[write-allow-destroy]: https://github.com/FilOzone/github-mgmt/settings/environments
